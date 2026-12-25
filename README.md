@@ -4,7 +4,7 @@ A personal e-commerce data platform built with **MariaDB, Python, MongoDB, and G
 
 The project combines relational transaction data, a reporting warehouse, flexible document storage, and semantic search. Customers, products, orders, suppliers, and reviews start in MariaDB; Python transforms customer profiles, catalog entries, and reviews into MongoDB documents. Embeddings stay in MariaDB so similarity queries can use SQL filters alongside vector distance.
 
-## What I implemented
+## Features
 
 - A normalized e-commerce schema, CSV staging and cleaning, stored procedures, reporting views, and role-based permissions.
 - Triggers for order totals, product ratings, and product-price history; order archiving and partitioning examples.
