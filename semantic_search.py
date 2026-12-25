@@ -66,12 +66,12 @@ def find_similar_products(connection, query_vector_str):
     try:
         with connection.cursor() as cursor:
             sql = """
-                SELECT 
+                SELECT
                     product_id,
                     product_name,
                     product_description,
                     VEC_DISTANCE_COSINE(
-                        product_embedding, 
+                        product_embedding,
                         VEC_FromText(%s)
                     ) AS distance
                 FROM Products
@@ -93,21 +93,21 @@ def find_similar_reviews(connection, query_vector_str, rating_filters):
     print("🔍 Searching database for similar REVIEWS...")
     try:
         with connection.cursor() as cursor:
-            
+
             # Start with the base semantic query
             sql = """
-                SELECT 
+                SELECT
                     review_id,
                     review_text,
                     rating,
                     VEC_DISTANCE_COSINE(
-                        review_embedding, 
+                        review_embedding,
                         VEC_FromText(%s)
                     ) AS distance
                 FROM Reviews
                 WHERE review_embedding IS NOT NULL
             """
-            
+
             # --- NEW HYBRID LOGIC ---
             # Dynamically add the rating filter if one exists
             params = [query_vector_str]
@@ -119,10 +119,10 @@ def find_similar_reviews(connection, query_vector_str, rating_filters):
             # --- END NEW LOGIC ---
 
             sql += " ORDER BY distance ASC LIMIT 5;"
-            
+
             cursor.execute(sql, tuple(params))
             return cursor.fetchall()
-            
+
     except Exception as e:
         print(f"❌ Error searching database: {e}")
         return []
@@ -133,7 +133,7 @@ def find_similar_customers(connection, query_vector_str):
     try:
         with connection.cursor() as cursor:
             sql = """
-                SELECT 
+                SELECT
                     c.customer_id,
                     c.first_name,
                     c.last_name,
@@ -146,7 +146,7 @@ def find_similar_customers(connection, query_vector_str):
                      JOIN Categories cat ON p.category_id = cat.category_id
                      WHERE o.customer_id = c.customer_id) AS purchase_categories,
                     VEC_DISTANCE_COSINE(
-                        c.customer_embedding, 
+                        c.customer_embedding,
                         VEC_FromText(%s)
                     ) AS distance
                 FROM Customers c
@@ -166,9 +166,9 @@ def main():
     print("=" * 70)
     print("     **   AetherMart Nexus Semantic Search Engine   **     ")
     print("=" * 70)
-    
+
     connection = None
-    
+
     while True:
         print("\n--- Main Menu ---")
         print("[1] Search Products")
@@ -181,19 +181,19 @@ def main():
         if choice == '1':
             search_query = input("\n🔍 Enter PRODUCT search (e.g. 'durable work gloves'): ")
             if not search_query: continue
-            
+
             query_vector = get_search_vector(search_query, "retrieval_query")
             if not query_vector: continue
             query_vector_str = vector_to_string(query_vector)
-            
+
             try:
                 connection = pymysql.connect(**DB_CONFIG)
                 results = find_similar_products(connection, query_vector_str)
-                
+
                 print("\n" + "=" * 70)
                 print("✨ Here are the most similar products:")
                 print("=" * 70)
-                
+
                 if not results:
                     print("No similar products found.")
                 else:
@@ -202,7 +202,7 @@ def main():
                         print(f"\n✅ {item['product_name']} (ID: {item['product_id']})")
                         print(f"   Similarity: {similarity:.2f}%")
                         print(f"   Description: {item['product_description']}")
-                        
+
             except Exception as e:
                 print(f"\n❌ Fatal error: {e}")
             finally:
@@ -212,11 +212,11 @@ def main():
         elif choice == '2':
             search_query = input("\n🔍 Enter REVIEW search (e.g. 'good battery life'): ")
             if not search_query: continue
-            
+
             # --- NEW HYBRID LOGIC ---
             query_lower = search_query.lower()
             rating_filters = []
-            
+
             if 'good' in query_lower or 'average' in query_lower or 'decent' in query_lower:
                 rating_filters = [3]
                 print("   (Hybrid Search: Detected 'good', filtering for 3-star ratings)")
@@ -231,7 +231,7 @@ def main():
             query_vector = get_search_vector(search_query, "retrieval_query")
             if not query_vector: continue
             query_vector_str = vector_to_string(query_vector)
-            
+
             try:
                 connection = pymysql.connect(**DB_CONFIG)
                 # Pass the new rating_filters to the function
@@ -240,7 +240,7 @@ def main():
                 print("\n" + "=" * 70)
                 print("✨ Here are the most similar reviews:")
                 print("=" * 70)
-                
+
                 if not results:
                     print("No similar reviews found.")
                 else:
@@ -249,7 +249,7 @@ def main():
                         print(f"\n✅ Review (ID: {item['review_id']}) | Rating: {item['rating']}/5")
                         print(f"   Similarity: {similarity:.2f}%")
                         print(f"   Review Text: {item['review_text']}")
-            
+
             except Exception as e:
                 print(f"\n❌ Fatal error: {e}")
             finally:
@@ -263,7 +263,7 @@ def main():
             print("  - A purchase profile (e.g. 'buys electronics and books')")
             search_query = input("\n🔍 Enter CUSTOMER search: ")
             if not search_query: continue
-            
+
             query_vector = get_search_vector(search_query, "retrieval_query")
             if not query_vector: continue
             query_vector_str = vector_to_string(query_vector)
@@ -271,7 +271,7 @@ def main():
             try:
                 connection = pymysql.connect(**DB_CONFIG)
                 results = find_similar_customers(connection, query_vector_str)
-                
+
                 print("\n" + "=" * 70)
                 print("✨ Here are the 'lookalike' customers:")
                 print("=" * 70)
@@ -285,10 +285,10 @@ def main():
                         print(f"   Similarity: {similarity:.2f}%")
                         print(f"   Location:   {item['city']}, {item['state']}")
                         print(f"   Profile:    Buys {item['purchase_categories'] or 'N/A'}")
-                        
+
                         # --- "Evidence" Queries (MODIFIED per user request) ---
                         with connection.cursor() as evidence_cursor:
-                            
+
                             # --- 1. Get LAST 5 Products Bought ---
                             sql_products = """
                                 SELECT p.product_name
@@ -328,14 +328,13 @@ def main():
         elif choice == '4':
             print("\nExiting. Good work, buddy! AetherMart Nexus.")
             break
-        
+
         else:
             print("\n❌ Invalid choice. Please enter 1, 2, 3, or 4.")
-            
+
     if connection and connection.open:
         connection.close()
         print("\n🔒 Database connection closed.")
 
 if __name__ == "__main__":
     main()
-

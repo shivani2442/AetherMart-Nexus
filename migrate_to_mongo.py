@@ -43,7 +43,7 @@ def connect_to_databases():
         username_quoted = urllib.parse.quote_plus(MONGO_USER)
         password_quoted = urllib.parse.quote_plus(MONGO_PASS)
         mongo_uri = f"mongodb://{username_quoted}:{password_quoted}@{MONGO_HOST}:{MONGO_PORT}/?authSource={MONGO_AUTH_DB}"
-        
+
         mongo_client = pymongo.MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
         mongo_client.admin.command('ping') # Test connection with auth
         mongo_db = mongo_client[MONGO_DB_NAME]
@@ -53,7 +53,7 @@ def connect_to_databases():
         if maria_conn: # Ensure MariaDB connection is closed if MongoDB fails
             maria_conn.close()
         return None, None
-        
+
     return maria_conn, mongo_db
 
 # --- Rest of your migrate_to_mongo.py code (migrate_customers, migrate_products, migrate_reviews, main) remains the same ---
@@ -70,7 +70,7 @@ def migrate_customers(maria_conn, mongo_db):
         with maria_conn.cursor() as cursor:
             cursor.execute("SELECT * FROM Customers")
             all_customers = cursor.fetchall()
-        
+
         customer_documents = []
         for row in all_customers:
             # FIX 1: Convert date to datetime
@@ -78,11 +78,11 @@ def migrate_customers(maria_conn, mongo_db):
             nosql_reg_date = sql_reg_date
             if isinstance(sql_reg_date, date) and not isinstance(sql_reg_date, datetime):
                 nosql_reg_date = datetime.combine(sql_reg_date, time.min)
-            
+
             # FIX 2: Clean zipcode data
             sql_zip = row.get('zipcode')
             nosql_zip = sql_zip.strip() if sql_zip else None
-            
+
             # TRANSFORM: Build the rich document
             doc = {
                 "customer_id_sql": row['customer_id'],
@@ -100,7 +100,7 @@ def migrate_customers(maria_conn, mongo_db):
                 "social_media_handles": {}
             }
             customer_documents.append(doc)
-        
+
         if customer_documents:
             print(f"Transform complete: {len(customer_documents)} documents prepared.")
             # LOAD: Clear old data and insert new
@@ -110,7 +110,7 @@ def migrate_customers(maria_conn, mongo_db):
             print(f"✅ LOAD complete: Successfully inserted {len(result.inserted_ids)} customer profiles.")
         else:
             print("⚠️ No customers found to migrate.")
-            
+
     except Exception as e:
         print(f"❌ ERROR during customer migration: {e}")
         raise
@@ -125,14 +125,14 @@ def migrate_products(maria_conn, mongo_db):
     try:
         # EXTRACT: Join Products and Categories to get the category name
         sql = """
-        SELECT p.*, c.category_name 
+        SELECT p.*, c.category_name
         FROM Products p
         LEFT JOIN Categories c ON p.category_id = c.category_id
         """
         with maria_conn.cursor() as cursor:
             cursor.execute(sql)
             all_products = cursor.fetchall()
-        
+
         product_documents = []
         for row in all_products:
             # TRANSFORM: Build the flexible document for Sarah (Product)
@@ -143,14 +143,14 @@ def migrate_products(maria_conn, mongo_db):
                 "category": row.get('category_name', 'Uncategorized'),
                 # "stock_quantity": row['stock_quantity'],
                 "sql_current_rating": float(row['current_rating']) if row.get('current_rating') else None,
-                
+
                 # ENRICHMENT: The flexible field for specs
                 "specifications": {
                     "note": "Flexible attributes (e.g., 'color', 'wifi_spec', 'consultation_hours') go here."
                 }
             }
             product_documents.append(doc)
-            
+
         if product_documents:
             print(f"Transform complete: {len(product_documents)} documents prepared.")
             # LOAD: Clear old data and insert new
@@ -176,7 +176,7 @@ def migrate_reviews(maria_conn, mongo_db):
         with maria_conn.cursor() as cursor:
             cursor.execute("SELECT * FROM Reviews")
             all_reviews = cursor.fetchall()
-            
+
         review_documents = []
         for row in all_reviews:
             # FIX 1: Convert date to datetime
@@ -184,7 +184,7 @@ def migrate_reviews(maria_conn, mongo_db):
             nosql_review_date = sql_review_date
             if isinstance(sql_review_date, date) and not isinstance(sql_review_date, datetime):
                 nosql_review_date = datetime.combine(sql_review_date, time.min)
-                
+
             # TRANSFORM: Build the richer review document
             doc = {
                 "review_id_sql": row['review_id'],
@@ -193,13 +193,13 @@ def migrate_reviews(maria_conn, mongo_db):
                 "rating": row['rating'],
                 "review_text": row['review_text'],
                 "review_date": nosql_review_date,
-                
+
                 # ENRICHMENT: New fields not possible in SQL
                 "media_attachments": [], # Placeholder for image/video URLs
                 "upvotes": 0
             }
             review_documents.append(doc)
-            
+
         if review_documents:
             print(f"Transform complete: {len(review_documents)} documents prepared.")
             # LOAD: Clear old data and insert new
@@ -218,7 +218,7 @@ def migrate_reviews(maria_conn, mongo_db):
 def main():
     print("Starting Hybrid Data Integration (MariaDB -> MongoDB)...")
     maria_conn, mongo_db = connect_to_databases()
-    
+
     if maria_conn is None or mongo_db is None:
         print("❌ Aborting due to connection failure.")
         sys.exit(1)
@@ -228,9 +228,9 @@ def main():
         migrate_customers(maria_conn, mongo_db)
         migrate_products(maria_conn, mongo_db)
         migrate_reviews(maria_conn, mongo_db)
-        
+
         print("\n🎉 Hybrid Integration Script Finished Successfully! 🎉")
-        
+
     except Exception as e:
         print(f"❌ An unexpected error occurred in main: {e}")
         raise

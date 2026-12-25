@@ -1,8 +1,8 @@
 -- =====================================================================
--- AetherMart Nexus Database implementation - Automation & Advanced Analytics
+-- AetherMart Nexus business logic and analytics
 --
 -- Description:
--- This script builds upon implementation with advanced database features.
+-- This script adds operational triggers, reporting, and partitioning.
 -- 1. Alters tables and creates audit/archive/log tables.
 -- 2. Implements a robust, multi-event trigger system for order totals,
 --    real-time product rating updates, and default rating assignment.
@@ -78,7 +78,7 @@ DROP TRIGGER IF EXISTS tr_before_product_price_update;
 DROP TRIGGER IF EXISTS tr_after_review_insert;
 DROP TRIGGER IF EXISTS tr_after_review_update;
 DROP TRIGGER IF EXISTS tr_after_review_delete;
-DROP TRIGGER IF EXISTS tr_before_product_insert_set_rating; 
+DROP TRIGGER IF EXISTS tr_before_product_insert_set_rating;
 DROP PROCEDURE IF EXISTS sp_update_order_item_quantity;
 DROP PROCEDURE IF EXISTS sp_rank_products_by_price;
 DROP PROCEDURE IF EXISTS sp_calculate_running_sales_total;
@@ -176,7 +176,7 @@ BEGIN
 
     INSERT INTO `TR_Order_Update_Log` (order_id, customer_id, previous_total, new_total, balance_change)
     VALUES (v_order_id, v_customer_id, v_old_total, v_new_total, v_change_amount);
-    
+
     SELECT
         p_order_item_id AS order_item_id,
         v_old_total AS previous_order_total,
@@ -380,4 +380,3 @@ GRANT 'db_admin' TO 'david'@'localhost';
 FLUSH PRIVILEGES;
 
 -- SELECT 'implementation script executed successfully with live ratings and manual archiving.' AS status;
-

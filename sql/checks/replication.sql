@@ -11,5 +11,3 @@ SELECT product_name, price FROM Products WHERE product_id = 999;
 DELETE FROM Products WHERE product_id = 999;
 -- On Replica 1 & 2
 SELECT * FROM Products WHERE product_id = 999;
-
-

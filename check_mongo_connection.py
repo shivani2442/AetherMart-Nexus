@@ -51,7 +51,7 @@ def main():
             serverSelectionTimeoutMS=5000 # 5-second timeout
         )
         # Ping the server to test connection
-        mongo_client.admin.command('ping') 
+        mongo_client.admin.command('ping')
         mongo_db = mongo_client[MONGO_DB_NAME]
         mongo_collection = mongo_db[MONGO_COLLECTION_NAME]
     except Exception as e:
@@ -75,13 +75,13 @@ def main():
         print(f"\nFetched from MariaDB:\n{customer_sql_data}\n")
 
         # 2. TRANSFORM data and add new unstructured data
-        
+
         # --- FIX 1: Convert datetime.date to datetime.datetime ---
         sql_reg_date = customer_sql_data['registration_date']
-        nosql_reg_date = sql_reg_date 
+        nosql_reg_date = sql_reg_date
         if isinstance(sql_reg_date, date) and not isinstance(sql_reg_date, datetime):
             nosql_reg_date = datetime.combine(sql_reg_date, time.min)
-        
+
         # --- FIX 2: Clean the zipcode data ---
         sql_zip = customer_sql_data.get('zipcode') # Use .get for safety
         nosql_zip = sql_zip.strip() if sql_zip else None
@@ -106,7 +106,7 @@ def main():
                 "interests": ["smart_home", "ai_consultations", "wearables"]
             }
         }
-        
+
         print(f"Prepared NoSQL Document:\n{customer_nosql_doc}\n")
 
         # 3. LOAD data into MongoDB
@@ -115,7 +115,7 @@ def main():
             {'$set': customer_nosql_doc},
             upsert=True
         )
-        
+
         if result.upserted_id:
             print(f"Successfully INSERTED new document with ID: {result.upserted_id}")
         elif result.matched_count > 0:

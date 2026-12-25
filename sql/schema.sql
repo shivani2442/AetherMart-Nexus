@@ -415,7 +415,7 @@ BEGIN
     WHERE YEAR(o.order_date) = p_year
     GROUP BY MONTH(o.order_date), MONTHNAME(o.order_date)
     ORDER BY MONTH(o.order_date);
-END$$ 
+END$$
 DELIMITER ;
 
 DELIMITER $$
@@ -489,7 +489,7 @@ JOIN `Orders` o ON c.customer_id = o.customer_id
 JOIN `Order_Items` oi ON o.order_id = oi.order_id
 GROUP BY c.customer_id, c.first_name, c.last_name, c.email
 ORDER BY total_spent DESC;
-    
+
 CREATE VIEW `V_Customer_Order_History` AS
 SELECT
     c.customer_id,
@@ -605,4 +605,3 @@ DROP TABLE IF EXISTS `orders_staging`;
 DROP TABLE IF EXISTS `customers_staging`;
 DROP TABLE IF EXISTS `suppliers_staging`;
 DROP TABLE IF EXISTS `categories_staging`;
-

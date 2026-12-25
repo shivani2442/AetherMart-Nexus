@@ -1,7 +1,7 @@
 -- FILE: security.sql
 -- Description: Defines data governance tables (lineage, quality), PII masking views,
---              RBAC roles and permissions, and an RBAC audit view for AetherMart Nexus implementation.
--- This script should be run after core schema creation (implementation, implementation, implementation).
+--              RBAC roles and permissions, and an RBAC audit view for AetherMart Nexus.
+-- This script should be run after schema.sql, business_logic.sql, and sync.sql.
 
 -- Ensure we are using the correct database
 USE aethermart_db;

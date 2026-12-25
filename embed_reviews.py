@@ -85,13 +85,13 @@ def fetch_reviews(connection):
 def generate_embeddings_gemini(reviews):
     """Generate embeddings using Google Gemini API"""
     print(f"\n🔄 Initializing Google Gemini API...")
-    
+
     client = genai.Client(api_key=API_KEY)
-    
+
     print(f"🔄 Generating embeddings using {MODEL_NAME}...")
     embeddings_data = []
     failed_reviews = []
-    
+
     for i, review in enumerate(reviews, 1):
         # --- FEATURE ENGINEERING ---
         # We combine rating and text for better semantic context.
@@ -99,7 +99,7 @@ def generate_embeddings_gemini(reviews):
             f"Review Text: {review['review_text']} "
             f"Rating: {review['rating']}/5"
         )
-        
+
         try:
             # Generate embedding using Gemini
             result = client.models.embed_content(
@@ -107,29 +107,29 @@ def generate_embeddings_gemini(reviews):
                 contents=text_to_embed,
                 config=types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=768) # Store this vector
             )
-            
+
             embedding = result.embeddings[0].values
-            
+
             embeddings_data.append({
                 'review_id': review['review_id'],
                 'embedding': embedding
             })
-            
+
             if i % 10 == 0 or i == len(reviews):
                 print(f"   Progress: {i}/{len(reviews)} reviews embedded")
-            
+
             # Rate limiting: 60 requests/minute
             time.sleep(1.1)
-                
+
         except Exception as e:
             print(f"⚠️  Error embedding review {review['review_id']}: {e}")
             failed_reviews.append(review['review_id'])
             time.sleep(2)
-    
+
     print(f"\n✅ Generated embeddings for {len(embeddings_data)} reviews")
     if failed_reviews:
         print(f"⚠️  Failed reviews: {failed_reviews}")
-    
+
     return embeddings_data
 
 def vector_to_string(vector):
@@ -140,38 +140,38 @@ def vector_to_string(vector):
 def load_embeddings_to_db(connection, embeddings_data):
     """Load embeddings into MariaDB"""
     print("\n🔄 Loading embeddings into database...")
-    
+
     try:
         with connection.cursor() as cursor:
             update_count = 0
             errors = []
-            
+
             for data in embeddings_data:
                 review_id = data['review_id']
                 embedding_vector = vector_to_string(data['embedding'])
-                
+
                 try:
                     # Update review with embedding
                     sql = """
-                        UPDATE Reviews 
+                        UPDATE Reviews
                         SET review_embedding = VEC_FromText(%s)
                         WHERE review_id = %s
                     """
                     cursor.execute(sql, (embedding_vector, review_id))
                     update_count += 1
-                    
+
                     if update_count % 10 == 0 or update_count == len(embeddings_data):
                         connection.commit()
                         print(f"   Progress: {update_count}/{len(embeddings_data)} reviews updated")
-                        
+
                 except Exception as e:
                     print(f"⚠️  Error updating review {review_id}: {e}")
                     errors.append(review_id)
-            
+
             # Final commit
             connection.commit()
             print(f"\n✅ Successfully loaded embeddings for {update_count} reviews!")
-            
+
     except Exception as e:
         connection.rollback()
         print(f"❌ Error loading embeddings: {e}")
@@ -182,35 +182,35 @@ def main():
     print("=" * 70)
     print("       AetherMart Nexus REVIEW Embedding Generator")
     print("=" * 70)
-    
+
     connection = None
-    
+
     try:
         connection = connect_db()
         prepare_reviews_table(connection)
         reviews = fetch_reviews(connection)
-        
+
         if not reviews:
             print("⚠️  No reviews found to vectorize (or they are all done).")
             return
-        
+
         response = input(f"\nFound {len(reviews)} reviews. Proceed? (y/n): ")
         if response.lower() != 'y':
             print("❌ Cancelled by user")
             return
-        
+
         embeddings_data = generate_embeddings_gemini(reviews)
-        
+
         if not embeddings_data:
             print("❌ No embeddings generated. Check API key and network.")
             return
-        
+
         load_embeddings_to_db(connection, embeddings_data)
-        
+
         print("\n" + "=" * 70)
         print("✅ REVIEW EMBEDDING GENERATION COMPLETE!")
         print("=" * 70)
-        
+
     except KeyboardInterrupt:
         print("\n\n⚠️  Interrupted by user")
     except Exception as e:

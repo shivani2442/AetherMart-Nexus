@@ -15,7 +15,7 @@ USE aethermart_db;
 -- 1. Verification
 -- Let's just double-check that your script worked.
 -- This number should be 50 (or however many products you have).
-SELECT 
+SELECT
     COUNT(*) as products_with_embeddings
 FROM Products
 WHERE product_embedding IS NOT NULL;
@@ -36,4 +36,3 @@ CREATE VECTOR INDEX idx_product_embedding
     ON Products (product_embedding) DISTANCE=cosine;
 
 SELECT '✅ Verification and Vector Index created successfully.' as status;
-

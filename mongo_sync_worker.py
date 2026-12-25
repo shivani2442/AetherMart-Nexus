@@ -81,29 +81,29 @@ def process_queue(queue_table, mongo_collection_name, id_field, mongo_id_field, 
             for job in pending_jobs:
                 queue_id = job['queue_id']
                 item_id = job[id_field]
-                
+
                 # The document to set, starting with the SQL ID for identification
                 # We will build this carefully based on existing MongoDB schema from migrate_to_mongo.py
                 update_set_doc = {
                     mongo_id_field: item_id, # Ensure the identifying field is always present
                     "last_synced_at": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
                 }
-                
+
                 # --- Specific Mapping Logic based on your MongoDB Schema from migrate_to_mongo.py ---
                 if queue_table == "customer_sync_queue":
                     # Map MariaDB first_name, last_name to MongoDB full_name
                     first_name = clean_value(job.get("first_name", ""))
                     last_name = clean_value(job.get("last_name", ""))
                     update_set_doc["full_name"] = f"{first_name} {last_name}".strip()
-                    
+
                     # Map MariaDB city, state, zipcode to MongoDB location sub-document
                     update_set_doc["location.city"] = clean_value(job.get("city"))
                     update_set_doc["location.state"] = clean_value(job.get("state"))
                     update_set_doc["location.zip"] = clean_value(job.get("zipcode")) # Assuming 'zip' key for zipcode in location
-                    
+
                     # Map other direct fields
                     update_set_doc["email"] = clean_value(job.get("email"))
-                    # Note: registration_date is typically set once during initial migration, 
+                    # Note: registration_date is typically set once during initial migration,
                     # not updated by the sync queue unless you specifically want to sync it.
                     # customer_preferences, social_media_handles, recent_activity_log are also generally not updated here.
 
@@ -113,7 +113,7 @@ def process_queue(queue_table, mongo_collection_name, id_field, mongo_id_field, 
                     update_set_doc["price"] = float(job.get("price")) if job.get("price") is not None else 0.0
                     # If 'category' can change, you'd add it here if category_name is in your product_sync_queue
                     # update_set_doc["category"] = clean_value(job.get("category_name")) # If category_name is in queue
-                    
+
                 elif queue_table == "review_sync_queue":
                     # Map MariaDB fields directly to MongoDB fields for reviews
                     update_set_doc["customer_id_sql"] = job.get("customer_id") # Direct ID from MariaDB, keeping _sql suffix
@@ -136,7 +136,7 @@ def process_queue(queue_table, mongo_collection_name, id_field, mongo_id_field, 
                         {"$set": update_set_doc},
                         upsert=True # upsert: true will create a new doc if no match found
                     )
-                    
+
                     cursor.execute(f"UPDATE {queue_table} SET sync_status = 'COMPLETED' WHERE queue_id = %s", (queue_id,))
                     print(f"✅ Synced {queue_table} Item {item_id} (using {mongo_id_field})")
                 except Exception as e:
@@ -181,11 +181,11 @@ if __name__ == "__main__":
 
     for job in sync_jobs:
         process_queue(
-            job["queue_table"], 
-            job["mongo_collection"], 
-            job["id_field"], 
-            job["mongo_id_field"], 
+            job["queue_table"],
+            job["mongo_collection"],
+            job["id_field"],
+            job["mongo_id_field"],
             job["data_fields"]
         )
-    
+
     print("\nSync pass finished. Run again to process new changes.")
